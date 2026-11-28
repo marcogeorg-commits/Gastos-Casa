@@ -253,12 +253,12 @@ const KEY = "apuracao-2027a-v1";
 const newRound = () => ({cedulas:null, votes:{}, branco:0, nulo:0, log:[]});
 function fresh(){
   const o = {}; OFFICES.forEach(x => o[x.id] = {rounds:[newRound()], cur:0, eleita:null});
-  return {names:DEFAULT_NAMES.slice(), offices:o, view:"rainha", filter:"todas", base:"fixo", fixo:16};
+  return {names:DEFAULT_NAMES.slice(), offices:o, view:"rainha", filter:"todas", base:"fixo", fixo:13, regraV:2};
 }
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) } catch(e) { S = null }
 if (!S || !S.offices) S = fresh();
-if (S.fixo == null){ S.fixo = 16; S.base = "fixo"; }
+if (S.regraV !== 2){ S.fixo = 13; S.base = "fixo"; S.regraV = 2; }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)) } catch(e) {} }
 
 const $ = s => document.querySelector(s);
@@ -520,7 +520,7 @@ $("#sheet").addEventListener("click", e => {
     const list = $("#namesTxt").value.split("\n").map(s=>s.trim().toUpperCase()).filter(Boolean);
     const anyVotes = OFFICES.some(o => off(o.id).rounds.some(r => r.log.length));
     if (anyVotes && list.length !== S.names.length){ $("#namesErr").hidden = false; return; }
-    S.names = list; S.base = $("#baseSel").value; S.fixo = Math.max(1, parseInt($("#fixoIn").value,10) || 16); save(); render();
+    S.names = list; S.base = $("#baseSel").value; S.fixo = Math.max(1, parseInt($("#fixoIn").value,10) || 13); save(); render();
   }
   closeSheet();
 });
