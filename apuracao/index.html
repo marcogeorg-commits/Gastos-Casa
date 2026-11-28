@@ -212,7 +212,7 @@ tr.win td{font-weight:700;color:var(--accent)}
 <header class="top">
   <div class="wrap">
     <div class="brand">
-      <div><h1>Apuração · Gestão 2027/A</h1><small id="eligCount"></small></div>
+      <div><h1>Apuração · Gestão 2027/A</h1><small><span id="eligCount"></span> · versão 3</small></div>
       <button class="iconbtn" id="btnSettings" type="button">Lista e regras</button>
     </div>
     <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -539,7 +539,8 @@ try { navigator.wakeLock?.request("screen").catch(()=>{}); } catch(e){}
 document.addEventListener("visibilitychange", () => { if (document.visibilityState==="visible") try { navigator.wakeLock?.request("screen").catch(()=>{}); } catch(e){} });
 
 render();
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).then(r => r.update()).catch(() => {}));
+if ('serviceWorker' in navigator && navigator.serviceWorker.controller){ let done=false; navigator.serviceWorker.addEventListener('controllerchange', () => { if(!done){ done=true; location.reload(); } }); }
 </script>
 </body>
 </html>
