@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Apuração">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1D1A28" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Apuração Gestão 2027/A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: cédula-first. Names grid (left, big tap targets) + conferência panel (right, sticky) when open; one column + fixed bottom bar on a phone. */
+:root{
+  --bg:#F4F3F8; --surface:#FFFFFF; --ink:#1B1830; --muted:#68647C; --line:#E0DDEA;
+  --accent:#55287F; --accent-ink:#FFFFFF; --accent-soft:#EFE7F8;
+  --ok:#1C7548; --ok-soft:#E2F3EA; --warn:#995C00; --warn-soft:#FBF0DC; --bad:#B0261C; --bad-soft:#FBE5E2;
+  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-head:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13111B; --surface:#1D1A28; --ink:#F2EFF9; --muted:#A39EB7; --line:#322E43;
+  --accent:#BE9AE8; --accent-ink:#1B1033; --accent-soft:#2D2240;
+  --ok:#62C995; --ok-soft:#173226; --warn:#E5AE52; --warn-soft:#33270F; --bad:#F2877F; --bad-soft:#3A1B19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#13111B; --surface:#1D1A28; --ink:#F2EFF9; --muted:#A39EB7; --line:#322E43;
+  --accent:#BE9AE8; --accent-ink:#1B1033; --accent-soft:#2D2240;
+  --ok:#62C995; --ok-soft:#173226; --warn:#E5AE52; --warn-soft:#33270F; --bad:#F2877F; --bad-soft:#3A1B19; color-scheme:dark}
+
+html{padding-top:env(safe-area-inset-top,0px);color-scheme:light}
+body{margin:0;-webkit-text-size-adjust:100%}
+img{max-width:100%}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.35;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* Header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{padding-block:10px 0;display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.brand h1{font-family:var(--f-head);font-size:1.15rem;margin:0;letter-spacing:.01em}
+.brand small{color:var(--muted);font-size:.8rem}
+.iconbtn{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;font-size:.85rem;color:var(--muted)}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:0;background:transparent;padding:10px 12px 12px;font-family:var(--f-head);font-weight:500;font-size:.95rem;
+  color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--accent);font-weight:700}
+.tab .dot{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.tab .dot.ok{background:var(--ok)} .tab .dot.go{background:var(--warn)}
+
+/* Work area */
+.work{display:grid;grid-template-columns:1fr;gap:20px;padding-block:16px 120px}
+@media (min-width:720px){
+  .work{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);align-items:start;padding-block:20px 40px}
+  .panel{position:sticky;top:calc(env(safe-area-inset-top,0px) + 110px);max-height:calc(100vh - 130px);overflow:auto}
+  .bar{display:none!important}
+}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sechead h2{font-family:var(--f-head);font-size:1.35rem;margin:0;text-wrap:balance}
+.sechead .round{font-size:.9rem;color:var(--muted)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:.85rem}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+
+/* Name tiles */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+@media (max-width:460px){.grid{grid-template-columns:1fr}}
+.tile{position:relative;display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 10px 10px 14px;text-align:left;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:12px;transition:background .15s,border-color .15s,transform .08s}
+.tile:active{transform:scale(.985)}
+.tile .nm{flex:1;min-width:0;font-size:1.02rem;font-weight:700;letter-spacing:.01em;line-height:1.2}
+.tile .nm span{display:block;font-weight:400;font-size:.85rem;color:var(--muted);letter-spacing:.02em}
+.tile .ct{flex:0 0 auto;min-width:46px;height:46px;border-radius:10px;display:grid;place-items:center;
+  font-family:var(--f-head);font-weight:700;font-size:1.4rem;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--bg)}
+.tile.has{background:var(--accent-soft);border-color:var(--accent)}
+.tile.has .ct{background:var(--accent);color:var(--accent-ink)}
+.tile .minus{flex:0 0 auto;width:40px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:1.4rem;line-height:1;color:var(--muted)}
+.tile:not(.has) .minus{display:none}
+.tile .tag{position:absolute;top:-8px;right:10px;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;background:var(--warn-soft);color:var(--warn);
+  border:1px solid currentColor;border-radius:999px;padding:1px 7px}
+.tile.pop .ct{animation:pop .28s ease-out}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.tile.pop .ct{animation:none}.tile{transition:none}}
+.special{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.tile.sp .nm{font-weight:400;color:var(--muted)}
+.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+
+/* Panel */
+.panel{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.label{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);border-radius:10px;padding:4px}
+.seg button{border:0;background:transparent;border-radius:8px;padding:9px 4px;font-size:.9rem}
+.seg button[aria-pressed="true"]{background:var(--surface);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg button:disabled{opacity:.35;cursor:default}
+.cedulas{display:flex;align-items:center;gap:10px;margin-top:12px}
+.cedulas label{flex:1;font-size:.95rem}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stepper button{border:0;background:var(--bg);width:42px;height:44px;font-size:1.3rem}
+.stepper input{width:64px;height:44px;border:0;text-align:center;font-family:var(--f-head);font-size:1.3rem;font-weight:700;
+  background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+
+.status{border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.status b{font-family:var(--f-head);font-size:1.05rem}
+.status.ok{background:var(--ok-soft);color:var(--ok)} .status.warn{background:var(--warn-soft);color:var(--warn)}
+.status.bad{background:var(--bad-soft);color:var(--bad)} .status.idle{background:var(--bg);color:var(--muted)}
+.status p{margin:0;font-size:.9rem;color:var(--ink)}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;text-align:center}
+.nums div{background:var(--bg);border-radius:10px;padding:8px 4px}
+.nums strong{display:block;font-family:var(--f-head);font-size:1.3rem;font-variant-numeric:tabular-nums}
+.nums span{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+
+.rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rank li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;font-size:.92rem}
+.rank .v{font-family:var(--f-head);font-weight:700;font-variant-numeric:tabular-nums}
+.rank .bar-t{grid-column:1/-1;height:6px;background:var(--bg);border-radius:3px;position:relative;overflow:hidden}
+.rank .bar-t i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:3px}
+.rank .bar-t .mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.55}
+.rank li.lead .nmr{font-weight:700}
+.hint{font-size:.8rem;color:var(--muted);margin:8px 0 0}
+
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:11px 14px;font-weight:700;font-size:.92rem}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.block{flex:1}
+.log{list-style:none;margin:0;padding:0;font-size:.82rem;color:var(--muted);display:flex;flex-direction:column;gap:3px;max-height:150px;overflow:auto}
+.log li{display:flex;justify-content:space-between;gap:8px}
+.log li.neg{color:var(--bad)}
+
+/* Bottom bar (phone) */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
+  padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-top:10px}
+.bar .wrap{display:flex;gap:8px;align-items:center}
+.bar .st{flex:1;min-width:0;font-size:.85rem;line-height:1.25}
+.bar .st b{display:block;font-family:var(--f-head);font-size:1rem}
+.bar .st.ok b{color:var(--ok)} .bar .st.warn b{color:var(--warn)} .bar .st.bad b{color:var(--bad)}
+
+/* Summary */
+.summary{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.summary h3{font-family:var(--f-head);margin:0 0 4px;font-size:1.05rem}
+.summary .el{font-size:1.05rem;margin:0 0 10px}
+.summary .el.none{color:var(--muted)}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:400}
+tr.win td{font-weight:700;color:var(--accent)}
+
+/* Sheet (editor / confirm) */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(10,8,20,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet .box{background:var(--surface);width:min(640px,100%);border-radius:16px 16px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;gap:12px;max-height:90vh;overflow:auto}
+@media (min-width:720px){.sheet{align-items:center}.sheet .box{border-radius:16px}}
+.sheet h3{font-family:var(--f-head);margin:0}
+.sheet textarea{width:100%;min-height:300px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:.95rem;background:var(--bg);color:var(--ink)}
+.sheet p{margin:0;color:var(--muted);font-size:.9rem}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.row select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--surface);
+  padding:10px 16px;border-radius:999px;font-size:.9rem}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div><h1>Apuração · Gestão 2027/A</h1><small id="eligCount"></small></div>
+      <button class="iconbtn" id="btnSettings" type="button">Lista e regras</button>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+  </div>
+</header>
+
+<main class="wrap work" id="work"></main>
+
+<div class="bar" id="bar"><div class="wrap">
+  <div class="st" id="barSt"></div>
+  <button class="btn" id="barUndo" type="button">Desfazer</button>
+</div></div>
+
+<div class="sheet" id="sheet" hidden><div class="box" id="sheetBox"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const DEFAULT_NAMES = [
+"ANA CLARA KAMCHEN","ANA JULIA FELIZARDO","CATARINA KLANN NUNES","HELENA BEATRIZ BECK","IANES CARLA DIERSCHNABEL",
+"IZABELLE STEINHAUSER DE LARA","JULIA CÔRREA HASSE","LAIS CRISTINA DE MANZANO EWALD","LAURA GEORG DOROW","LETICIA NORA PICCOLI",
+"LIVIA GALDINO ANDREGTONE","LUANA MENEGAZZI","MARIA EDUARDA BOHN VIDERES","MARIA EDUARDA CATAFESTA GEORG","MARIA LUIZA BOHN VIDERES",
+"MARIANA MACHADO","NATÁLIA GUTIÉRREZ DELGADO DANTAS","NICOLE CAMARINHA BINDER","SAMANTHA LOUISE DAY TRUSSARDI","SOFIA KLÖPPEL",
+"SOPHIE LAÍSA DE MANZANO EWALD"];
+const OFFICES = [
+  {id:"rainha", name:"Honorável Rainha", short:"Rainha"},
+  {id:"p1", name:"1ª Princesa", short:"1ª Princesa"},
+  {id:"p2", name:"2ª Princesa", short:"2ª Princesa"},
+  {id:"guia", name:"Guia", short:"Guia"},
+  {id:"dc", name:"Dirigente de Cerimônias", short:"Dirigente"},
+];
+const KEY = "apuracao-2027a-v1";
+const newRound = () => ({cedulas:null, votes:{}, branco:0, nulo:0, log:[]});
+function fresh(){
+  const o = {}; OFFICES.forEach(x => o[x.id] = {rounds:[newRound()], cur:0, eleita:null});
+  return {names:DEFAULT_NAMES.slice(), offices:o, view:"rainha", filter:"todas", base:"fixo", fixo:16};
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) } catch(e) { S = null }
+if (!S || !S.offices) S = fresh();
+if (S.fixo == null){ S.fixo = 16; S.base = "fixo"; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)) } catch(e) {} }
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const off = id => S.offices[id];
+const round = id => off(id).rounds[off(id).cur];
+
+function splitName(n){ // first two words bold, rest secondary line
+  const p = n.split(/\s+/); if (p.length <= 2) return `${esc(n)}`;
+  return `${esc(p.slice(0,2).join(" "))}<span>${esc(p.slice(2).join(" "))}</span>`;
+}
+function totals(r){
+  const nameVotes = Object.values(r.votes).reduce((a,b)=>a+b,0);
+  const apurado = nameVotes + r.branco + r.nulo;
+  const base = S.base === "fixo" ? nameVotes : S.base === "cedulas" ? (r.cedulas ?? apurado) : (S.base === "comBrancos" ? nameVotes + r.branco : nameVotes);
+  const maioria = S.base === "fixo" ? S.fixo : Math.floor(base/2) + 1;
+  const rank = Object.entries(r.votes).filter(([,v])=>v>0).map(([i,v])=>({i:+i,v})).sort((a,b)=>b.v-a.v || S.names[a.i].localeCompare(S.names[b.i]));
+  return {nameVotes, apurado, base, maioria, rank};
+}
+function electedElsewhere(i, here){
+  const o = OFFICES.find(x => x.id !== here && off(x.id).eleita === i);
+  return o ? o.short : null;
+}
+function check(id){
+  const r = round(id), t = totals(r);
+  const dup = t.rank.filter(x => electedElsewhere(x.i, id));
+  if (r.cedulas == null) return {cls:"idle", title:"Informe o nº de cédulas", text:`${t.apurado} apuradas até agora.`, t, dup};
+  const d = t.apurado - r.cedulas;
+  if (d < 0) return {cls:"warn", title:`Faltam ${-d} cédula${d===-1?"":"s"}`, text:`${t.apurado} de ${r.cedulas} apuradas.`, t, dup};
+  if (d > 0) return {cls:"bad", title:`${d} voto${d===1?"":"s"} a mais`, text:`Apurado ${t.apurado}, cédulas ${r.cedulas}. Reconfira.`, t, dup};
+  const [a,b] = t.rank;
+  if (!a) return {cls:"ok", title:"Conferido", text:"Nenhum voto nominal.", t, dup};
+  if (b && b.v === a.v) return {cls:"warn", title:"Conferido · empate", text:`Empate em ${a.v} votos. Nova votação.`, t, dup, needNext:true};
+  if (a.v >= t.maioria) return {cls:"ok", title:"Conferido · eleita", text:`${S.names[a.i]} com ${a.v} votos (mínimo: ${t.maioria}).`, t, dup, winner:a.i};
+  return {cls:"warn", title:"Conferido · ninguém eleita", text:`Mais votada: ${a.v}; precisa de ${t.maioria}.`, t, dup, needNext:true};
+}
+
+let lastPop = null;
+function vote(kind, i, sign){
+  const r = round(S.view);
+  if (kind === "v"){ const c = r.votes[i]||0; if (sign<0 && c===0) return; r.votes[i] = c + sign; if(!r.votes[i]) delete r.votes[i]; }
+  else { if (sign<0 && r[kind]===0) return; r[kind] += sign; }
+  r.log.push({k:kind, i, s:sign}); lastPop = kind==="v" ? i : kind; save(); render();
+}
+function undo(){
+  const r = round(S.view), e = r.log.pop(); if (!e) return toast("Nada para desfazer");
+  if (e.k === "v"){ r.votes[e.i] = (r.votes[e.i]||0) - e.s; if(!r.votes[e.i]) delete r.votes[e.i]; }
+  else r[e.k] -= e.s;
+  save(); render(); toast("Desfeito: " + (e.k==="v" ? S.names[e.i] : e.k==="branco"?"Branco":"Nulo") + (e.s>0?" +1":" −1"));
+}
+
+function renderTabs(){
+  const items = OFFICES.map(o => {
+    const st = off(o.id).eleita != null ? "ok" : (round(o.id).log.length ? "go" : "");
+    return `<button class="tab" role="tab" data-v="${o.id}" aria-selected="${S.view===o.id}"><span class="dot ${st}"></span>${o.short}</button>`;
+  });
+  items.push(`<button class="tab" role="tab" data-v="resumo" aria-selected="${S.view==="resumo"}">Resumo</button>`);
+  $("#tabs").innerHTML = items.join("");
+  $("#eligCount").textContent = `${S.names.length} elegíveis`;
+}
+
+function renderOffice(){
+  const id = S.view, O = off(id), r = round(id), meta = OFFICES.find(o=>o.id===id), c = check(id), t = c.t;
+  const prev = O.cur > 0 ? O.rounds[O.cur-1] : null;
+  let idx = S.names.map((_,i)=>i);
+  if (S.filter === "votadas") idx = idx.filter(i => r.votes[i]);
+  if (S.filter === "finalistas" && prev) idx = idx.filter(i => prev.votes[i] || r.votes[i]);
+  const tiles = idx.map(i => {
+    const v = r.votes[i]||0, el = electedElsewhere(i, id);
+    return `<div class="tile${v?" has":""}${lastPop===i?" pop":""}" role="button" tabindex="0" data-i="${i}" aria-label="${esc(S.names[i])}: ${v} votos. Toque para somar.">
+      ${el?`<span class="tag">Eleita ${esc(el)}</span>`:""}
+      <span class="nm">${splitName(S.names[i])}</span>
+      <button class="minus" type="button" data-minus="${i}" aria-label="Tirar um voto de ${esc(S.names[i])}">−</button>
+      <span class="ct">${v}</span></div>`;
+  }).join("");
+  const sp = k => `<div class="tile sp${r[k]?" has":""}${lastPop===k?" pop":""}" role="button" tabindex="0" data-k="${k}">
+      <span class="nm">${k==="branco"?"Em branco":"Nulo"}</span>
+      <button class="minus" type="button" data-kminus="${k}" aria-label="Tirar um">−</button><span class="ct">${r[k]}</span></div>`;
+  const filt = [["todas","Todas"],["votadas","Só votadas"]].concat(prev?[["finalistas",`Votadas na ${O.cur}ª`]]:[])
+    .map(([k,l])=>`<button class="chip" type="button" data-f="${k}" aria-pressed="${S.filter===k}">${l}</button>`).join("");
+
+  const maxV = Math.max(t.base, t.maioria, 1);
+  const rank = t.rank.length ? `<ol class="rank">${t.rank.map((x,n)=>`<li class="${n===0?"lead":""}">
+      <span class="nmr">${esc(S.names[x.i])}${electedElsewhere(x.i,id)?` <small style="color:var(--warn)">(já eleita)</small>`:""}</span><span class="v">${x.v}</span>
+      <span class="bar-t"><i style="width:${Math.min(100,x.v/maxV*100)}%"></i><span class="mark" style="left:${Math.min(100,t.maioria/maxV*100)}%"></span></span></li>`).join("")}</ol>
+      <p class="hint">${S.base==="fixo"?`Traço = mínimo de ${t.maioria} votos para ser eleita. Brancos e nulos não contam.`:`Traço = maioria (${t.maioria} de ${t.base} ${S.base==="cedulas"?"cédulas":S.base==="comBrancos"?"votos + brancos":"votos válidos"}).`}</p>`
+    : `<p class="hint" style="margin:0">Toque no nome da votada a cada cédula lida.</p>`;
+
+  const segs = [0,1,2].map(n => `<button type="button" data-r="${n}" aria-pressed="${O.cur===n}" ${n>=O.rounds.length?"disabled":""}>${n+1}ª votação</button>`).join("");
+  const elName = O.eleita != null ? S.names[O.eleita] : null;
+  let act = "";
+  if (elName) act = `<div class="status ok"><b>Eleita: ${esc(elName)}</b><p>${esc(meta.name)}</p></div>
+      <div class="actions"><button class="btn block" type="button" data-act="unelect">Desfazer declaração</button></div>`;
+  else if (c.winner != null) act = `<div class="actions"><button class="btn primary block" type="button" data-act="elect">Declarar eleita: ${esc(S.names[c.winner].split(" ").slice(0,2).join(" "))}</button></div>`;
+  else if (c.needNext && O.rounds.length < 3 && O.cur === O.rounds.length-1) act = `<div class="actions"><button class="btn primary block" type="button" data-act="next">Iniciar ${O.rounds.length+1}ª votação</button></div>`;
+
+  const log = r.log.slice(-30).reverse().map(e => `<li class="${e.s<0?"neg":""}"><span>${e.k==="v"?esc(S.names[e.i]):e.k==="branco"?"Em branco":"Nulo"}</span><span>${e.s>0?"+1":"−1"}</span></li>`).join("");
+
+  $("#work").innerHTML = `
+  <section aria-label="Nomes">
+    <div class="sechead"><div><h2>${esc(meta.name)}</h2><div class="round">${O.cur+1}ª votação · toque = +1 voto</div></div><div class="filters">${filt}</div></div>
+    <div class="grid" id="grid">${tiles || `<div class="empty">Nenhum nome neste filtro.</div>`}</div>
+    <div class="special" id="special">${sp("branco")}${sp("nulo")}</div>
+  </section>
+  <aside class="panel" aria-label="Conferência">
+    <div class="card">
+      <p class="label">Votação</p>
+      <div class="seg" id="seg">${segs}</div>
+      <div class="cedulas"><label for="ced">Cédulas na urna</label>
+        <div class="stepper"><button type="button" data-ced="-1" aria-label="Menos uma cédula">−</button>
+        <input id="ced" type="number" inputmode="numeric" min="0" value="${r.cedulas??""}" placeholder="—">
+        <button type="button" data-ced="1" aria-label="Mais uma cédula">+</button></div></div>
+    </div>
+    <div class="status ${c.cls}"><b>${c.title}</b><p>${esc(c.text)}</p>
+      ${c.dup.length?`<p style="color:var(--warn)">Atenção: ${c.dup.length} nome${c.dup.length>1?"s":""} já eleito${c.dup.length>1?"s":""} em outro cargo recebe${c.dup.length>1?"m":""} votos.</p>`:""}</div>
+    <div class="nums"><div><strong>${r.cedulas??"—"}</strong><span>Cédulas</span></div><div><strong>${t.apurado}</strong><span>Apurado</span></div>
+      <div><strong>${r.branco}</strong><span>Branco</span></div><div><strong>${r.nulo}</strong><span>Nulo</span></div></div>
+    ${act}
+    <div class="card"><p class="label">Classificação</p>${rank}</div>
+    <div class="actions"><button class="btn block" type="button" data-act="undo">Desfazer último</button>
+      <button class="btn danger" type="button" data-act="reset">Zerar votação</button></div>
+    ${log?`<div class="card"><p class="label">Últimos toques</p><ul class="log">${log}</ul></div>`:""}
+  </aside>`;
+
+  const bs = $("#barSt"); bs.className = "st " + c.cls;
+  bs.innerHTML = `<b>${c.title}</b>${t.apurado}${r.cedulas!=null?" / "+r.cedulas:""} apuradas · ${meta.short} · ${O.cur+1}ª`;
+  $("#bar").hidden = false;
+}
+
+function summaryData(){
+  return OFFICES.map(o => {
+    const O = off(o.id);
+    const used = new Set(); O.rounds.forEach(r => Object.keys(r.votes).forEach(i => used.add(+i)));
+    const rows = [...used].map(i => ({i, v:O.rounds.map(r => r.votes[i]||0)}))
+      .sort((a,b)=> (O.eleita===b.i) - (O.eleita===a.i) || b.v[b.v.length-1]-a.v[a.v.length-1] || b.v[0]-a.v[0]);
+    return {o, O, rows};
+  });
+}
+function renderSummary(){
+  $("#bar").hidden = true;
+  const cards = summaryData().map(({o,O,rows}) => {
+    const n = O.rounds.length;
+    const head = `<tr><th>Nome</th>${O.rounds.map((_,k)=>`<th>${k+1}ª</th>`).join("")}</tr>`;
+    const body = rows.map(x => `<tr class="${O.eleita===x.i?"win":""}"><td>${esc(S.names[x.i])}</td>${x.v.map(v=>`<td>${v||""}</td>`).join("")}</tr>`).join("")
+      + `<tr><td>Em branco</td>${O.rounds.map(r=>`<td>${r.branco||""}</td>`).join("")}</tr>`
+      + `<tr><td>Nulo</td>${O.rounds.map(r=>`<td>${r.nulo||""}</td>`).join("")}</tr>`
+      + `<tr><td><b>Apurado / cédulas</b></td>${O.rounds.map(r=>{const t=totals(r);return `<td>${t.apurado}/${r.cedulas??"—"}</td>`}).join("")}</tr>`;
+    return `<div class="card"><h3>${esc(o.name)}</h3>
+      <p class="el ${O.eleita==null?"none":""}">${O.eleita!=null?"Eleita: <b>"+esc(S.names[O.eleita])+"</b>":"Ainda sem eleita"}</p>
+      <div class="tblwrap"><table>${head}${body}</table></div></div>`;
+  }).join("");
+  $("#work").style.gridTemplateColumns = "1fr";
+  $("#work").innerHTML = `<section>
+    <div class="sechead"><h2>Resumo da apuração</h2>
+      <div class="actions"><button class="btn primary" type="button" data-act="copy">Copiar resumo</button>
+      <button class="btn danger" type="button" data-act="resetAll">Zerar tudo</button></div></div>
+    <div class="summary">${cards}</div></section>`;
+}
+function summaryText(){
+  let s = "APURAÇÃO — GESTÃO 2027/A\n";
+  summaryData().forEach(({o,O,rows}) => {
+    s += `\n${o.name.toUpperCase()} — ${O.eleita!=null?"Eleita: "+S.names[O.eleita]:"sem eleita"}\n`;
+    O.rounds.forEach((r,k) => {
+      const t = totals(r);
+      s += `  ${k+1}ª votação (cédulas ${r.cedulas??"—"}, apurado ${t.apurado}): ` +
+        t.rank.map(x=>`${S.names[x.i]} ${x.v}`).concat([`Branco ${r.branco}`,`Nulo ${r.nulo}`]).join("; ") + "\n";
+    });
+  });
+  return s;
+}
+
+function render(){
+  renderTabs();
+  $("#work").style.gridTemplateColumns = "";
+  S.view === "resumo" ? renderSummary() : renderOffice();
+  lastPop = null;
+}
+
+let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.hidden=false; clearTimeout(tt); tt=setTimeout(()=>t.hidden=true,1800); }
+
+function openSheet(html){ $("#sheetBox").innerHTML = html; $("#sheet").hidden = false; }
+function closeSheet(){ $("#sheet").hidden = true; }
+function confirmSheet(title, text, label, fn){
+  openSheet(`<h3>${title}</h3><p>${text}</p><div class="actions"><button class="btn block" type="button" data-s="cancel">Cancelar</button>
+    <button class="btn danger block" type="button" data-s="ok">${label}</button></div>`);
+  pending = fn;
+}
+let pending = null;
+
+// Events
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if(!b) return; S.view = b.dataset.v; if(S.filter==="finalistas") S.filter="todas"; save(); render(); window.scrollTo({top:0}); });
+$("#work").addEventListener("click", e => {
+  const m = e.target.closest("[data-minus]"); if (m){ e.stopPropagation(); return vote("v", +m.dataset.minus, -1); }
+  const km = e.target.closest("[data-kminus]"); if (km){ e.stopPropagation(); return vote(km.dataset.kminus, null, -1); }
+  const tile = e.target.closest(".tile");
+  if (tile){ return tile.dataset.k ? vote(tile.dataset.k, null, 1) : vote("v", +tile.dataset.i, 1); }
+  const f = e.target.closest("[data-f]"); if (f){ S.filter = f.dataset.f; save(); return render(); }
+  const rr = e.target.closest("[data-r]"); if (rr && !rr.disabled){ off(S.view).cur = +rr.dataset.r; save(); return render(); }
+  const cd = e.target.closest("[data-ced]"); if (cd){ const r = round(S.view); r.cedulas = Math.max(0,(r.cedulas ?? totals(r).apurado) + +cd.dataset.ced); save(); return render(); }
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const id = S.view, O = off(id);
+  switch(a.dataset.act){
+    case "undo": undo(); break;
+    case "elect": { const c = check(id); if (c.winner!=null){ O.eleita = c.winner; save(); render(); toast("Eleita registrada"); } break; }
+    case "unelect": O.eleita = null; save(); render(); break;
+    case "next": O.rounds.push(newRound()); O.cur = O.rounds.length-1; S.filter = "finalistas"; save(); render(); window.scrollTo({top:0}); break;
+    case "reset": confirmSheet("Zerar esta votação?", `Apaga os votos da ${O.cur+1}ª votação de ${OFFICES.find(o=>o.id===id).name}.`, "Zerar",
+      () => { O.rounds[O.cur] = newRound(); if (O.cur>0 && O.cur===O.rounds.length-1){ O.rounds.pop(); O.cur--; } O.eleita = null; }); break;
+    case "resetAll": confirmSheet("Zerar toda a apuração?", "Apaga votos, votações e eleitas de todos os cargos. A lista de nomes é mantida.", "Zerar tudo",
+      () => { const n = S.names; S = fresh(); S.names = n; S.view = "resumo"; }); break;
+    case "copy": { const txt = summaryText();
+      const fallback = () => openSheet(`<h3>Resumo</h3><p>Selecione e copie.</p><textarea id="sumTxt" readonly>${esc(txt)}</textarea><div class="actions"><button class="btn block" type="button" data-s="cancel">Fechar</button></div>`);
+      try { navigator.clipboard.writeText(txt).then(()=>toast("Resumo copiado"), fallback); } catch(err){ fallback(); } break; }
+  }
+});
+$("#work").addEventListener("keydown", e => { if ((e.key==="Enter"||e.key===" ") && e.target.classList.contains("tile")){ e.preventDefault(); e.target.click(); } });
+$("#work").addEventListener("change", e => { if (e.target.id==="ced"){ const v = e.target.value.trim(); round(S.view).cedulas = v===""?null:Math.max(0,parseInt(v,10)||0); save(); render(); } });
+$("#barUndo").addEventListener("click", undo);
+$("#sheet").addEventListener("click", e => {
+  if (e.target.id==="sheet") return closeSheet();
+  const b = e.target.closest("[data-s]"); if (!b) return;
+  if (b.dataset.s==="ok" && pending){ pending(); pending=null; save(); render(); }
+  if (b.dataset.s==="saveNames"){
+    const list = $("#namesTxt").value.split("\n").map(s=>s.trim().toUpperCase()).filter(Boolean);
+    const anyVotes = OFFICES.some(o => off(o.id).rounds.some(r => r.log.length));
+    if (anyVotes && list.length !== S.names.length){ $("#namesErr").hidden = false; return; }
+    S.names = list; S.base = $("#baseSel").value; S.fixo = Math.max(1, parseInt($("#fixoIn").value,10) || 16); save(); render();
+  }
+  closeSheet();
+});
+$("#btnSettings").addEventListener("click", () => openSheet(`<h3>Lista de elegíveis e regra de maioria</h3>
+  <p>Um nome por linha, na ordem da lista impressa. Corrija grafias aqui antes de começar.</p>
+  <textarea id="namesTxt">${esc(S.names.join("\n"))}</textarea>
+  <p id="namesErr" hidden style="color:var(--bad)">Já há votos lançados: você pode corrigir grafias, mas não incluir ou retirar nomes. Zere tudo no Resumo para mudar a quantidade.</p>
+  <div class="row"><label for="baseSel">Maioria calculada sobre</label>
+    <select id="baseSel"><option value="fixo">Número fixo de votos</option><option value="validos">Votos válidos (sem brancos e nulos)</option><option value="comBrancos">Votos válidos + brancos</option><option value="cedulas">Total de cédulas</option></select></div>
+  <div class="row"><label for="fixoIn">Votos para ser eleita (número fixo)</label>
+    <div class="stepper"><input id="fixoIn" type="number" inputmode="numeric" min="1" value="${S.fixo}"></div></div>
+  <div class="actions"><button class="btn block" type="button" data-s="cancel">Cancelar</button><button class="btn primary block" type="button" data-s="saveNames">Salvar</button></div>`) || ($("#baseSel").value = S.base));
+
+// Keep the screen on during counting
+try { navigator.wakeLock?.request("screen").catch(()=>{}); } catch(e){}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState==="visible") try { navigator.wakeLock?.request("screen").catch(()=>{}); } catch(e){} });
+
+render();
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+</script>
+</body>
+</html>
