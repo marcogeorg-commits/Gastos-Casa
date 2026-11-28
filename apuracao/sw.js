@@ -1,5 +1,5 @@
 // Apuração: funciona sem internet depois da primeira abertura.
-const CACHE = 'apuracao-2027a-v1';
+const CACHE = 'apuracao-2027a-v2';
 const BASE = '/Gastos-Casa/apuracao/';
 const FILES = [BASE, BASE + 'index.html', BASE + 'manifest.json', BASE + 'icon-180.png', BASE + 'icon-192.png', BASE + 'icon-512.png'];
 
